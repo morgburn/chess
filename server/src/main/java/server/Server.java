@@ -11,6 +11,7 @@ import dataaccess.sql.SQLUserDAO;
 import handler.ClearHandler;
 import handler.GameHandler;
 import handler.UserHandler;
+import handler.WebSocketHandler;
 import io.javalin.Javalin;
 import service.*;
 
@@ -65,6 +66,8 @@ public class Server {
         ClearService clearService = new ClearService(users, games, auths);
         ClearHandler clearHandler = new ClearHandler(clearService);
 
+        WebSocketHandler webSocketHandler = new WebSocketHandler();
+
         javalin.post("/user", userHandler::register);
         javalin.post("/session", userHandler::login);
         javalin.delete("/session", userHandler::logout);
@@ -74,6 +77,12 @@ public class Server {
         javalin.put("/game", gameHandler::joinGame);
 
         javalin.delete("/db", clearHandler::clear);
+
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
 
     }
 
