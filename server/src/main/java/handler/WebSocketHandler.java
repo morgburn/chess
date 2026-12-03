@@ -2,7 +2,6 @@ package handler;
 
 import com.google.gson.Gson;
 import io.javalin.websocket.*;
-import org.eclipse.jetty.websocket.api.Session;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
@@ -20,30 +19,31 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(@NotNull WsMessageContext ctx) throws Exception {
         UserGameCommand command = gson.fromJson(ctx.message(), UserGameCommand.class);
+        SessionConnection connection = new SessionConnection(ctx.session);
         switch (command.getCommandType()) {
             case MAKE_MOVE -> {
                 MakeMoveCommand makeMoveCommand = gson.fromJson(ctx.message(), MakeMoveCommand.class);
-                makeMove(makeMoveCommand, ctx.session);
+                makeMove(makeMoveCommand, connection);
             }
-            case CONNECT -> connect(command, ctx.session);
-            case LEAVE -> leave(command, ctx.session);
-            case RESIGN -> resign(command, ctx.session);
+            case CONNECT -> connect(command, connection);
+            case LEAVE -> leave(command, connection);
+            case RESIGN -> resign(command, connection);
         }
     }
 
-    private void makeMove(MakeMoveCommand makeMoveCommand, Session session) {
+    private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) {
         System.out.println("MAKE_MOVE received for game " + makeMoveCommand.getGameID());
     }
 
-    private void connect(UserGameCommand command, Session session) {
+    private void connect(UserGameCommand command, Connection connection) {
         System.out.println("CONNECT received for game " + command.getGameID());
     }
 
-    private void leave(UserGameCommand command, Session session) {
+    private void leave(UserGameCommand command, Connection connection) {
         System.out.println("LEAVE received for game " + command.getGameID());
     }
 
-    private void resign(UserGameCommand command, Session session) {
+    private void resign(UserGameCommand command, Connection connection) {
         System.out.println("RESIGN received for game " + command.getGameID());
     }
 
