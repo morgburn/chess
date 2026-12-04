@@ -8,10 +8,7 @@ import dataaccess.UserDAO;
 import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
-import handler.ClearHandler;
-import handler.GameHandler;
-import handler.UserHandler;
-import handler.WebSocketHandler;
+import handler.*;
 import io.javalin.Javalin;
 import service.*;
 
@@ -66,7 +63,8 @@ public class Server {
         ClearService clearService = new ClearService(users, games, auths);
         ClearHandler clearHandler = new ClearHandler(clearService);
 
-        WebSocketHandler webSocketHandler = new WebSocketHandler();
+        ConnectionManager connections = new ConnectionManager();
+        WebSocketHandler webSocketHandler = new WebSocketHandler(connections);
 
         javalin.post("/user", userHandler::register);
         javalin.post("/session", userHandler::login);

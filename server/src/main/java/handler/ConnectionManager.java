@@ -29,6 +29,10 @@ public class ConnectionManager {
         }
     }
 
+    public void broadcastAll(ServerMessage message, int gameID) {
+        broadcastExcept(null, message, gameID);
+    }
+
     public void broadcastExcept(Connection excludeConnection, ServerMessage message, int gameID) {
         for (Map.Entry<Connection, Integer> entry : games.entrySet()) {
             Connection connection = entry.getKey();

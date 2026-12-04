@@ -9,6 +9,11 @@ import websocket.commands.UserGameCommand;
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
     private final Gson gson = new Gson();
+    private final ConnectionManager connections;
+
+    public WebSocketHandler(ConnectionManager connections) {
+        this.connections = connections;
+    }
 
     @Override
     public void handleConnect(@NotNull WsConnectContext ctx) {
