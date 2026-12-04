@@ -14,11 +14,13 @@ public class ChessGame {
 
     private TeamColor teamTurn;
     private ChessBoard currentBoard;
+    private boolean gameOver;
 
     public ChessGame() {
         this.teamTurn = TeamColor.WHITE;
         this.currentBoard = new ChessBoard();
         currentBoard.resetBoard();
+        this.gameOver = false;
     }
 
     /**
@@ -44,6 +46,10 @@ public class ChessGame {
         WHITE,
         BLACK
     }
+
+    public boolean isGameOver() { return gameOver; }
+
+    public void setGameOver() { gameOver = true; }
 
     /**
      * Gets all valid moves for a piece at the given location
