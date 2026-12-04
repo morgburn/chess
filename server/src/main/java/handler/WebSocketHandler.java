@@ -1,17 +1,27 @@
 package handler;
 
 import com.google.gson.Gson;
+import dataaccess.DataAccessException;
 import io.javalin.websocket.*;
+import model.GameData;
 import org.jetbrains.annotations.NotNull;
+import service.ConnectRequest;
+import service.ConnectResult;
+import service.WebSocketService;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
     private final Gson gson = new Gson();
     private final ConnectionManager connections;
+    private final WebSocketService webSocketService;
 
-    public WebSocketHandler(ConnectionManager connections) {
+    public WebSocketHandler(WebSocketService webSocketService, ConnectionManager connections) {
+        this.webSocketService = webSocketService;
         this.connections = connections;
     }
 
@@ -25,14 +35,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void handleMessage(@NotNull WsMessageContext ctx) throws Exception {
         UserGameCommand command = gson.fromJson(ctx.message(), UserGameCommand.class);
         SessionConnection connection = new SessionConnection(ctx.session);
-        switch (command.getCommandType()) {
-            case MAKE_MOVE -> {
-                MakeMoveCommand makeMoveCommand = gson.fromJson(ctx.message(), MakeMoveCommand.class);
-                makeMove(makeMoveCommand, connection);
+        try {
+            switch (command.getCommandType()) {
+                case MAKE_MOVE -> {
+                    MakeMoveCommand makeMoveCommand = gson.fromJson(ctx.message(), MakeMoveCommand.class);
+                    makeMove(makeMoveCommand, connection);
+                }
+                case CONNECT -> connect(command, connection);
+                case LEAVE -> leave(command, connection);
+                case RESIGN -> resign(command, connection);
             }
-            case CONNECT -> connect(command, connection);
-            case LEAVE -> leave(command, connection);
-            case RESIGN -> resign(command, connection);
+        } catch (Exception e) {
+            connections.send(connection, new ErrorMessage("Error: " + e.getMessage()));
         }
     }
 
@@ -40,8 +54,26 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         System.out.println("MAKE_MOVE received for game " + makeMoveCommand.getGameID());
     }
 
-    private void connect(UserGameCommand command, Connection connection) {
-        System.out.println("CONNECT received for game " + command.getGameID());
+    private void connect(UserGameCommand command, Connection connection) throws DataAccessException {
+        String authToken = command.getAuthToken();
+        Integer gameID = command.getGameID();
+
+        ConnectRequest connectRequest = new ConnectRequest(authToken, gameID);
+        ConnectResult connectResult = webSocketService.connect(connectRequest);
+        connections.add(connection, gameID);
+        connections.send(connection, new LoadGameMessage(connectResult.game().game()));
+
+        String username = connectResult.username();
+        GameData game = connectResult.game();
+        NotificationMessage message;
+        if (username.equals(game.whiteUsername())) {
+            message = new NotificationMessage(username + " joined as white");
+        } else if (username.equals(game.blackUsername())) {
+            message = new NotificationMessage(username + " joined as black");
+        } else {
+            message = new NotificationMessage(username + " is observing");
+        }
+        connections.broadcastExcept(connection, message, gameID);
     }
 
     private void leave(UserGameCommand command, Connection connection) {

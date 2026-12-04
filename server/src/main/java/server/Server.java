@@ -63,8 +63,9 @@ public class Server {
         ClearService clearService = new ClearService(users, games, auths);
         ClearHandler clearHandler = new ClearHandler(clearService);
 
+        WebSocketService webSocketService = new WebSocketService(games, auths);
         ConnectionManager connections = new ConnectionManager();
-        WebSocketHandler webSocketHandler = new WebSocketHandler(connections);
+        WebSocketHandler webSocketHandler = new WebSocketHandler(webSocketService, connections);
 
         javalin.post("/user", userHandler::register);
         javalin.post("/session", userHandler::login);
