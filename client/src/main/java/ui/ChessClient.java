@@ -3,14 +3,16 @@ package ui;
 import chess.ChessGame;
 import client.ResponseException;
 import client.ServerFacade;
+import client.ServerMessageObserver;
 import model.GameData;
+import websocket.messages.ServerMessage;
 
 import java.util.*;
 
 import static ui.BoardUI.displayBoard;
 import static ui.EscapeSequences.*;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
     private final ServerFacade server;
     private State state = State.LOGGED_OUT;
     private List<GameData> listedGames = new ArrayList<>();
@@ -237,5 +239,10 @@ public class ChessClient {
                 + SET_TEXT_COLOR_MAGENTA + " - exit\n"
                 + SET_TEXT_COLOR_BLUE + "help"
                 + SET_TEXT_COLOR_MAGENTA + " - display possible command options\n";
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+
     }
 }
