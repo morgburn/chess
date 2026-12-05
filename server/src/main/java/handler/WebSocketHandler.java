@@ -13,6 +13,7 @@ import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -109,8 +110,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         System.out.println("LEAVE received for game " + command.getGameID());
     }
 
-    private void resign(UserGameCommand command, Connection connection) {
-        System.out.println("RESIGN received for game " + command.getGameID());
+    private void resign(UserGameCommand command, Connection connection) throws DataAccessException {
+        String authToken = command.getAuthToken();
+        Integer gameID = command.getGameID();
+
+        ResignRequest resignRequest = new ResignRequest(authToken, gameID);
+        String resignedUsername = webSocketService.resign(resignRequest);
+        connections.broadcastAll(new NotificationMessage(resignedUsername + " has resigned. Game over."), gameID);
     }
 
     @Override
