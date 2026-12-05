@@ -5,6 +5,9 @@ import client.ResponseException;
 import client.ServerFacade;
 import client.ServerMessageObserver;
 import model.GameData;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.util.*;
@@ -260,6 +263,24 @@ public class ChessClient implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
-        System.out.println(message);
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGameMessage = (LoadGameMessage) message;
+                loadedGame = loadGameMessage.getGame();
+                if (inGameColor == ChessGame.TeamColor.BLACK) {
+                    System.out.println("\n" + displayBoard(loadedGame.getBoard(), ChessGame.TeamColor.BLACK));
+                } else {
+                    System.out.println("\n" + displayBoard(loadedGame.getBoard(), ChessGame.TeamColor.WHITE));
+                }
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notificationMessage = (NotificationMessage) message;
+                System.out.println(notificationMessage.getMessage());
+            }
+            case ERROR -> {
+                ErrorMessage errorMessage = (ErrorMessage) message;
+                System.out.println(errorMessage.getErrorMessage());
+            }
+        }
     }
 }
