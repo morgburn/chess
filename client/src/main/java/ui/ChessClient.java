@@ -243,6 +243,6 @@ public class ChessClient implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
-
+        System.out.println(message);
     }
 }
