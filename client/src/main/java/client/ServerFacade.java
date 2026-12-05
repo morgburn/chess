@@ -1,11 +1,15 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
+import websocket.commands.MakeMoveCommand;
+import websocket.commands.UserGameCommand;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -19,11 +23,38 @@ import java.util.Map;
 
 public class ServerFacade {
     private final HttpClient client = HttpClient.newHttpClient();
+    private WebSocketCommunicator ws;
     private final String serverUrl;
     private String authToken;
 
     public ServerFacade(int port) {
         serverUrl = String.format("http://localhost:%d", port);
+    }
+
+    public void webSocketConnect(ServerMessageObserver observer) throws Exception {
+        ws = new WebSocketCommunicator(serverUrl, observer);
+    }
+
+    public void connect(int gameID) throws IOException {
+        UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
+        ws.send(userGameCommand);
+    }
+
+    public void makeMove(int gameID, ChessMove move) throws IOException {
+        MakeMoveCommand makeMoveCommand = new MakeMoveCommand(authToken, gameID, move);
+        ws.send(makeMoveCommand);
+    }
+
+    public void resign(int gameID) throws IOException {
+        UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
+        ws.send(userGameCommand);
+    }
+
+    public void leave(int gameID) throws IOException {
+        UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
+        ws.send(userGameCommand);
+        ws.close();
+        ws = null;
     }
 
     public AuthData register(String username, String password, String email) throws ResponseException {

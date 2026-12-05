@@ -17,11 +17,12 @@ public class WebSocketCommunicator extends Endpoint {
     private Session session;
     private ServerMessageObserver observer;
 
-    public WebSocketCommunicator(ServerMessageObserver observer) throws Exception {
+    public WebSocketCommunicator(String url, ServerMessageObserver observer) throws Exception {
         this.observer = observer;
-        URI uri = new URI("ws://localhost:8080/ws");
+        url = url.replace("http", "ws");
+        URI socketURI = new URI(url + "/ws");
         WebSocketContainer container = ContainerProvider.getWebSocketContainer();
-        this.session = container.connectToServer(this, uri);
+        this.session = container.connectToServer(this, socketURI);
 
         this.session.addMessageHandler(new MessageHandler.Whole<String>() {
             public void onMessage(String message) {
@@ -47,6 +48,10 @@ public class WebSocketCommunicator extends Endpoint {
     public void send(UserGameCommand command) throws IOException {
         String json = gson.toJson(command);
         this.session.getBasicRemote().sendText(json);
+    }
+
+    public void close() throws IOException {
+        this.session.close();
     }
 
     @Override
