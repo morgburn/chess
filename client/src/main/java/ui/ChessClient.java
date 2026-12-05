@@ -197,9 +197,16 @@ public class ChessClient implements ServerMessageObserver {
                     return "Invalid game ID number.";
                 }
                 GameData observingGame = listedGames.get(gameNumber - 1);
-                return "You are observing " + observingGame.gameName() + "\n" + displayBoard(new ChessGame().getBoard(), ChessGame.TeamColor.WHITE);
+                server.webSocketConnect(this);
+                gameID = observingGame.gameID();
+                inGameColor = null;
+                state = State.IN_GAME;
+                server.connect(gameID);
+                return "You are observing " + observingGame.gameName() + "\n";
             } catch (NumberFormatException e) {
                 return "Please provide a valid game ID number. Type list to see all game numbers.";
+            } catch (Exception e) {
+                return "Failed to connect.";
             }
         }
         return "Expected: <ID>";
