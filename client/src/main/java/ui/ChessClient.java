@@ -16,6 +16,9 @@ public class ChessClient implements ServerMessageObserver {
     private final ServerFacade server;
     private State state = State.LOGGED_OUT;
     private List<GameData> listedGames = new ArrayList<>();
+    private int gameID;
+    private ChessGame.TeamColor inGameColor = null;
+    private ChessGame loadedGame;
 
     public ChessClient(int port) {
         server = new ServerFacade(port);
@@ -160,9 +163,14 @@ public class ChessClient implements ServerMessageObserver {
                     return "Please provide a valid game ID number. Type list to see all game numbers.";
                 }
 
-                int gameID = listedGames.get(gameNumber - 1).gameID();
-                server.joinGame(color, gameID);
-                return "Joined game as " + color + "\n" + displayBoard(new ChessGame().getBoard(), color);
+                int joinedGameID = listedGames.get(gameNumber - 1).gameID();
+                server.joinGame(color, joinedGameID);
+                server.webSocketConnect(this);
+                inGameColor = color;
+                gameID = joinedGameID;
+                state = State.IN_GAME;
+                server.connect(joinedGameID);
+                return "Joined game as " + color + "\n";
             } catch (IllegalArgumentException ex) {
                 return "Please provide a valid game ID and chess color.";
             } catch (ResponseException ex) {
@@ -171,6 +179,8 @@ public class ChessClient implements ServerMessageObserver {
                 } else {
                     return "Something went wrong. Try again.";
                 }
+            } catch (Exception e) {
+                return "Failed to connect.";
             }
         }
         return "Expected: <ID> [WHITE|BLACK]";
