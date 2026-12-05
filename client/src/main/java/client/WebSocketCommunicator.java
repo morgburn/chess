@@ -2,10 +2,13 @@ package client;
 
 import com.google.gson.Gson;
 import jakarta.websocket.*;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+
+import java.io.IOException;
 import java.net.URI;
 
 public class WebSocketCommunicator extends Endpoint {
@@ -39,6 +42,11 @@ public class WebSocketCommunicator extends Endpoint {
                 }
             }
         });
+    }
+
+    public void send(UserGameCommand command) throws IOException {
+        String json = gson.toJson(command);
+        this.session.getBasicRemote().sendText(json);
     }
 
     @Override
