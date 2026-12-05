@@ -136,4 +136,23 @@ public class WebSocketService {
         gameDAO.updateBoard(gameID, game.game());
         return username;
     }
+
+    public String leave(LeaveRequest leaveRequest) throws DataAccessException {
+        if (leaveRequest == null) {
+            throw new BadRequestException("Error: bad request");
+        }
+        String authToken = leaveRequest.authToken();
+        AuthData auth = checkAuth(authToken);
+
+        Integer gameID = leaveRequest.gameID();
+        GameData game = checkGame(gameID);
+
+        String username = auth.username();
+        if (username.equals(game.blackUsername())) {
+            gameDAO.updateGame(gameID, ChessGame.TeamColor.BLACK, null);
+        } else if (username.equals(game.whiteUsername())) {
+            gameDAO.updateGame(gameID, ChessGame.TeamColor.WHITE, null);
+        }
+        return username;
+    }
 }
