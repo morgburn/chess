@@ -19,19 +19,6 @@ public class WebSocketService {
         this.authDAO = authDAO;
     }
 
-    public ConnectResult connect(ConnectRequest connectRequest) throws UnauthorizedException, BadRequestException, DataAccessException {
-        if (connectRequest == null) {
-            throw new BadRequestException("Error: bad request");
-        }
-        String authToken = connectRequest.authToken();
-        AuthData auth = checkAuth(authToken);
-
-        Integer gameID = connectRequest.gameID();
-        GameData game = checkGame(gameID);
-
-        return new ConnectResult(auth.username(), game);
-    }
-
     @NotNull
     private GameData checkGame(Integer gameID) throws DataAccessException {
         if (gameID == null) {
@@ -54,6 +41,19 @@ public class WebSocketService {
             throw new UnauthorizedException("Error: unauthorized");
         }
         return auth;
+    }
+
+    public ConnectResult connect(ConnectRequest connectRequest) throws UnauthorizedException, BadRequestException, DataAccessException {
+        if (connectRequest == null) {
+            throw new BadRequestException("Error: bad request");
+        }
+        String authToken = connectRequest.authToken();
+        AuthData auth = checkAuth(authToken);
+
+        Integer gameID = connectRequest.gameID();
+        GameData game = checkGame(gameID);
+
+        return new ConnectResult(auth.username(), game);
     }
 
     public MakeMoveResult makeMove(MakeMoveRequest makeMoveRequest) throws UnauthorizedException, BadRequestException, DataAccessException {
@@ -111,5 +111,29 @@ public class WebSocketService {
         gameDAO.updateBoard(gameID, game.game());
 
         return new MakeMoveResult(game, playerUsername, gameStatus);
+    }
+
+    public String resign(ResignRequest resignRequest) throws DataAccessException {
+        if (resignRequest == null) {
+            throw new BadRequestException("Error: bad request");
+        }
+        String authToken = resignRequest.authToken();
+        AuthData auth = checkAuth(authToken);
+
+        Integer gameID = resignRequest.gameID();
+        GameData game = checkGame(gameID);
+
+        if (game.game().isGameOver()) {
+            throw new BadRequestException("Error: game over");
+        }
+
+        String username = auth.username();
+        if (!username.equals(game.blackUsername()) && !username.equals(game.whiteUsername())) {
+            throw new BadRequestException("Error: not a player");
+        }
+
+        game.game().setGameOver();
+        gameDAO.updateBoard(gameID, game.game());
+        return username;
     }
 }
