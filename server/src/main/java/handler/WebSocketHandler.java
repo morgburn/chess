@@ -106,8 +106,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcastExcept(connection, message, gameID);
     }
 
-    private void leave(UserGameCommand command, Connection connection) {
-        System.out.println("LEAVE received for game " + command.getGameID());
+    private void leave(UserGameCommand command, Connection connection) throws DataAccessException {
+        String authToken = command.getAuthToken();
+        Integer gameID = command.getGameID();
+
+        LeaveRequest leaveRequest = new LeaveRequest(authToken, gameID);
+        String pastUsername = webSocketService.leave(leaveRequest);
+        connections.broadcastExcept(connection, new NotificationMessage(pastUsername + " left the game."), gameID);
+        connections.remove(connection);
     }
 
     private void resign(UserGameCommand command, Connection connection) throws DataAccessException {
@@ -121,7 +127,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleClose(@NotNull WsCloseContext ctx) throws Exception {
-        System.out.println("closed");
+        SessionConnection connection = new SessionConnection(ctx.session);
+        connections.remove(connection);
     }
 
 }
