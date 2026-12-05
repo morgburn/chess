@@ -8,6 +8,7 @@ import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import model.AuthData;
 import model.GameData;
+import org.jetbrains.annotations.NotNull;
 
 public class WebSocketService {
     private final GameDAO gameDAO;
@@ -23,14 +24,16 @@ public class WebSocketService {
             throw new BadRequestException("Error: bad request");
         }
         String authToken = connectRequest.authToken();
-        if (authToken == null || authToken.isBlank()) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
-        AuthData auth = authDAO.getAuth(authToken);
-        if (auth == null) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
+        AuthData auth = checkAuth(authToken);
+
         Integer gameID = connectRequest.gameID();
+        GameData game = checkGame(gameID);
+
+        return new ConnectResult(auth.username(), game);
+    }
+
+    @NotNull
+    private GameData checkGame(Integer gameID) throws DataAccessException {
         if (gameID == null) {
             throw new BadRequestException("Error: bad request");
         }
@@ -38,11 +41,22 @@ public class WebSocketService {
         if (game == null) {
             throw new BadRequestException("Error: bad request");
         }
-
-        return new ConnectResult(auth.username(), game);
+        return game;
     }
 
-    public MakeMoveResult makeMove(MakeMoveRequest makeMoveRequest) throws DataAccessException {
+    @NotNull
+    private AuthData checkAuth(String authToken) throws DataAccessException {
+        if (authToken == null || authToken.isBlank()) {
+            throw new UnauthorizedException("Error: unauthorized");
+        }
+        AuthData auth = authDAO.getAuth(authToken);
+        if (auth == null) {
+            throw new UnauthorizedException("Error: unauthorized");
+        }
+        return auth;
+    }
+
+    public MakeMoveResult makeMove(MakeMoveRequest makeMoveRequest) throws UnauthorizedException, BadRequestException, DataAccessException {
         if (makeMoveRequest == null) {
             throw new BadRequestException("Error: bad request");
         }
@@ -51,21 +65,11 @@ public class WebSocketService {
             throw new BadRequestException("Error: bad request");
         }
         String authToken = makeMoveRequest.authToken();
-        if (authToken == null || authToken.isBlank()) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
-        AuthData auth = authDAO.getAuth(authToken);
-        if (auth == null) {
-            throw new UnauthorizedException("Error: unauthorized");
-        }
+        AuthData auth = checkAuth(authToken);
+
         Integer gameID = makeMoveRequest.gameID();
-        if (gameID == null) {
-            throw new BadRequestException("Error: bad request");
-        }
-        GameData game = gameDAO.getGame(gameID);
-        if (game == null) {
-            throw new BadRequestException("Error: bad request");
-        }
+        GameData game = checkGame(gameID);
+
         if (game.game().isGameOver()) {
             throw new BadRequestException("Error: game over");
         }
@@ -104,7 +108,7 @@ public class WebSocketService {
             gameStatus = MakeMoveResult.GameStatus.NONE;
         }
 
-        gameDAO.updateGame(gameID, playerColor, playerUsername);
+        gameDAO.updateBoard(gameID, game.game());
 
         return new MakeMoveResult(game, playerUsername, gameStatus);
     }

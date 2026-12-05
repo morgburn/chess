@@ -92,6 +92,13 @@ public class SQLGameDAO implements GameDAO {
     }
 
     @Override
+    public void updateBoard(int gameID, ChessGame game) throws DataAccessException {
+        String jsonGame = new Gson().toJson(game);
+        String statement = "UPDATE games SET game=? WHERE gameID=?";
+        executeUpdate(statement, jsonGame, gameID);
+    }
+
+    @Override
     public void clear() throws DataAccessException {
         var statement = "TRUNCATE games";
         executeUpdate(statement);

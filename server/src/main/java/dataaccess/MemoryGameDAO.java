@@ -51,6 +51,16 @@ public class MemoryGameDAO implements GameDAO {
     }
 
     @Override
+    public void updateBoard(int gameID, ChessGame game) throws DataAccessException {
+        if (!allGameData.containsKey(gameID)) {
+            throw new DataAccessException("Game doesn't exist");
+        }
+        GameData data = allGameData.get(gameID);
+        GameData newGameData = new GameData(gameID, data.whiteUsername(), data.blackUsername(), data.gameName(), game);
+        allGameData.put(gameID, newGameData);
+    }
+
+    @Override
     public void clear() {
         allGameData.clear();
     }
