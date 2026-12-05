@@ -1,13 +1,13 @@
 package handler;
 
+import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.*;
 import model.GameData;
 import org.jetbrains.annotations.NotNull;
-import service.ConnectRequest;
-import service.ConnectResult;
-import service.WebSocketService;
+import service.*;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
@@ -50,8 +50,37 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) {
-        System.out.println("MAKE_MOVE received for game " + makeMoveCommand.getGameID());
+    private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) throws DataAccessException {
+        String authToken = makeMoveCommand.getAuthToken();
+        Integer gameID = makeMoveCommand.getGameID();
+        ChessMove move = makeMoveCommand.getMove();
+
+        MakeMoveRequest makeMoveRequest = new MakeMoveRequest(authToken, gameID, move);
+        MakeMoveResult makeMoveResult = webSocketService.makeMove(makeMoveRequest);
+        connections.broadcastAll(new LoadGameMessage(makeMoveResult.updatedGame().game()), gameID);
+
+        String username = makeMoveResult.username();
+        NotificationMessage moveMessage = new NotificationMessage(username + " made move: " + move);
+        connections.broadcastExcept(connection, moveMessage, gameID);
+
+        ChessGame.TeamColor teamTurn = makeMoveResult.updatedGame().game().getTeamTurn();
+        String teamTurnUsername;
+        if (teamTurn == ChessGame.TeamColor.WHITE) {
+            teamTurnUsername = makeMoveResult.updatedGame().whiteUsername();
+        } else {
+            teamTurnUsername = makeMoveResult.updatedGame().blackUsername();
+        }
+
+        NotificationMessage statusMessage = null;
+        switch (makeMoveResult.status()) {
+            case CHECK -> statusMessage = new NotificationMessage(teamTurnUsername + " is in check");
+            case CHECKMATE -> statusMessage = new NotificationMessage(teamTurnUsername + " is in checkmate. Game over.");
+            case STALEMATE -> statusMessage = new NotificationMessage("Stalemate. Game over.");
+        }
+        if (!makeMoveResult.status().equals(MakeMoveResult.GameStatus.NONE)) {
+            connections.broadcastAll(statusMessage, gameID);
+        }
+
     }
 
     private void connect(UserGameCommand command, Connection connection) throws DataAccessException {
