@@ -10,6 +10,7 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
+import java.io.IOException;
 import java.util.*;
 
 import static ui.BoardUI.displayBoard;
@@ -52,6 +53,9 @@ public class ChessClient implements ServerMessageObserver {
         String[] tokens = input.split(" +");
         String cmd = (tokens.length > 0) ? tokens[0].toLowerCase(Locale.ROOT) : "help";
         String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
+        if (state == State.IN_GAME) {
+            return evalInGame(cmd, params);
+        }
         return switch (cmd) {
             case "register" -> register(params);
             case "login" -> login(params);
@@ -61,6 +65,17 @@ public class ChessClient implements ServerMessageObserver {
             case "observe" -> observeGame(params);
             case "logout" -> logout();
             case "quit" -> "quit";
+            default -> help();
+        };
+    }
+
+    private String evalInGame(String cmd, String[] params) {
+        return switch (cmd) {
+            case "redraw" -> redrawChessBoard();
+            case "leave" -> leaveGame();
+            case "move" -> makeMove(params);
+            case "resign" -> resign();
+            case "highlight" -> highlightLegalMoves(params);
             default -> help();
         };
     }
@@ -234,6 +249,38 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private String redrawChessBoard() {
+        if (inGameColor == ChessGame.TeamColor.BLACK) {
+            return "\n" + displayBoard(loadedGame.getBoard(), ChessGame.TeamColor.BLACK);
+        }
+        return "\n" + displayBoard(loadedGame.getBoard(), ChessGame.TeamColor.WHITE);
+    }
+
+    private String leaveGame() {
+        try {
+            server.leave(gameID);
+            inGameColor = null;
+            loadedGame = null;
+            gameID = 0;
+            state = State.LOGGED_IN;
+            return "You have left the game.";
+        } catch (IOException e) {
+            return "Could not leave the game.";
+        }
+    }
+
+    private String makeMove(String... params) {
+        return "Not implemented yet";
+    }
+
+    private String resign() {
+        return "Not implemented yet";
+    }
+
+    private String highlightLegalMoves(String... params) {
+        return "Not implemented yet";
+    }
+
     private String help() {
         if (state == State.LOGGED_OUT) {
             return SET_TEXT_COLOR_BLUE + "register <USERNAME> <PASSWORD> <EMAIL>"
@@ -260,15 +307,15 @@ public class ChessClient implements ServerMessageObserver {
                     + SET_TEXT_COLOR_BLUE + "help"
                     + SET_TEXT_COLOR_MAGENTA + " - display possible command options\n";
         }
-        return SET_TEXT_COLOR_BLUE + "redraw chess board"
-                + SET_TEXT_COLOR_MAGENTA + " - view the current chessboard\n"
+        return SET_TEXT_COLOR_BLUE + "redraw"
+                + SET_TEXT_COLOR_MAGENTA + " - redraw the current chessboard\n"
                 + SET_TEXT_COLOR_BLUE + "leave"
                 + SET_TEXT_COLOR_MAGENTA + " - leave the game\n"
-                + SET_TEXT_COLOR_BLUE + "make move <move>"
+                + SET_TEXT_COLOR_BLUE + "move <move>"
                 + SET_TEXT_COLOR_MAGENTA + " - update the board with a new move\n"
                 + SET_TEXT_COLOR_BLUE + "resign"
                 + SET_TEXT_COLOR_MAGENTA + " - forfeit the game\n"
-                + SET_TEXT_COLOR_BLUE + "highlight legal moves <piece>"
+                + SET_TEXT_COLOR_BLUE + "highlight <piece>"
                 + SET_TEXT_COLOR_MAGENTA + " - highlight the possible moves for a specific chess piece\n"
                 + SET_TEXT_COLOR_BLUE + "help"
                 + SET_TEXT_COLOR_MAGENTA + " - display possible command options\n";
