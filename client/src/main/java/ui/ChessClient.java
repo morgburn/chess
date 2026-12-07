@@ -23,6 +23,7 @@ public class ChessClient implements ServerMessageObserver {
     private int gameID;
     private ChessGame.TeamColor inGameColor = null;
     private ChessGame loadedGame;
+    private Scanner scanner = new Scanner(System.in);
 
     public ChessClient(int port) {
         server = new ServerFacade(port);
@@ -32,7 +33,6 @@ public class ChessClient implements ServerMessageObserver {
         System.out.println("♕ Welcome to 240 Chess. ♕");
         System.out.print(help());
 
-        Scanner scanner = new Scanner(System.in);
         var result = "";
         while (!result.equals("quit")) {
             printPrompt();
@@ -274,7 +274,19 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private String resign() {
-        return "Not implemented yet";
+        System.out.println("Are you sure you want to resign? (yes/no)");
+        String line = scanner.nextLine();
+        if (line.toLowerCase(Locale.ROOT).trim().equals("yes")) {
+            try {
+                server.resign(gameID);
+                return "You have resigned from the game.";
+
+            } catch (IOException e) {
+                return "Could not resign.";
+            }
+        } else {
+            return "Resignation cancelled.";
+        }
     }
 
     private String highlightLegalMoves(String... params) {
@@ -342,5 +354,6 @@ public class ChessClient implements ServerMessageObserver {
                 System.out.println(errorMessage.getErrorMessage());
             }
         }
+        printPrompt();
     }
 }
