@@ -47,7 +47,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case RESIGN -> resign(command, connection);
             }
         } catch (Exception e) {
-            connections.send(connection, new ErrorMessage("Error: " + e.getMessage()));
+            connections.send(connection, new ErrorMessage(e.getMessage()));
         }
     }
 

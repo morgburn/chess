@@ -1,6 +1,9 @@
 package ui;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.ChessPosition;
 import client.ResponseException;
 import client.ServerFacade;
 import client.ServerMessageObserver;
@@ -270,7 +273,52 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private String makeMove(String... params) {
-        return "Not implemented yet";
+        if (params.length == 2 || params.length == 3) {
+            try {
+                String startInput = params[0];
+                String endInput = params[1];
+                if (startInput.length() != 2 || endInput.length() != 2) {
+                    return "Please enter valid moves.";
+                }
+
+                List<Character> columns = new ArrayList<>(List.of('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'));
+
+                Character startColumnChar = startInput.toLowerCase().charAt(0);
+                Character endColumnChar = endInput.toLowerCase().charAt(0);
+                if (!columns.contains(startColumnChar) || !columns.contains(endColumnChar)) {
+                    return "Please enter a valid column (a-h)";
+                }
+
+                int startCol = columns.indexOf(startColumnChar) + 1;
+                int endCol = columns.indexOf(endColumnChar) + 1;
+
+                int startRow = startInput.charAt(1) - '0';
+                int endRow = endInput.charAt(1) - '0';
+                if (startRow < 1 || startRow > 8 || endRow < 1 || endRow >8) {
+                    return "Please enter a valid row (1-8)";
+                }
+
+                ChessPosition startPosition = new ChessPosition(startRow, startCol);
+                ChessPosition endPosition = new ChessPosition(endRow, endCol);
+
+                ChessMove move;
+                if (params.length == 3) {
+                    try {
+                        ChessPiece.PieceType promotionPiece = ChessPiece.PieceType.valueOf(params[2].toUpperCase());
+                        move = new ChessMove(startPosition, endPosition, promotionPiece);
+                    } catch (IllegalArgumentException e) {
+                        return "Not a valid promotion piece.";
+                    }
+                } else {
+                    move = new ChessMove(startPosition, endPosition, null);
+                }
+                server.makeMove(gameID, move);
+                return "Move sent.";
+            } catch (IOException e) {
+                return "Unable to make move.";
+            }
+        }
+        return "Expected: <start> <end> [promotion]";
     }
 
     private String resign() {
@@ -323,8 +371,8 @@ public class ChessClient implements ServerMessageObserver {
                 + SET_TEXT_COLOR_MAGENTA + " - redraw the current chessboard\n"
                 + SET_TEXT_COLOR_BLUE + "leave"
                 + SET_TEXT_COLOR_MAGENTA + " - leave the game\n"
-                + SET_TEXT_COLOR_BLUE + "move <move>"
-                + SET_TEXT_COLOR_MAGENTA + " - update the board with a new move\n"
+                + SET_TEXT_COLOR_BLUE + "move <start> <end> [promotion]"
+                + SET_TEXT_COLOR_MAGENTA + " - make a move. If a pawn is promoted, indicate the promotion piece.\n"
                 + SET_TEXT_COLOR_BLUE + "resign"
                 + SET_TEXT_COLOR_MAGENTA + " - forfeit the game\n"
                 + SET_TEXT_COLOR_BLUE + "highlight <piece>"
