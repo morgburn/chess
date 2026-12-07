@@ -2,11 +2,13 @@ package handler;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPosition;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.*;
 import model.GameData;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import service.*;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
@@ -14,6 +16,9 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -61,9 +66,33 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcastAll(new LoadGameMessage(makeMoveResult.updatedGame().game()), gameID);
 
         String username = makeMoveResult.username();
-        NotificationMessage moveMessage = new NotificationMessage(username + " made move: " + move);
+        NotificationMessage moveMessage = new NotificationMessage(username + " made move: " + getMoveMessage(move));
         connections.broadcastExcept(connection, moveMessage, gameID);
 
+        NotificationMessage statusMessage = getStatusMessage(makeMoveResult);
+        if (!makeMoveResult.status().equals(MakeMoveResult.GameStatus.NONE)) {
+            connections.broadcastAll(statusMessage, gameID);
+        }
+    }
+
+    private String getMoveMessage(ChessMove move) {
+        ChessPosition startPosition = move.getStartPosition();
+        ChessPosition endPosition = move.getEndPosition();
+
+        List<Character> columns = new ArrayList<>(List.of('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'));
+        char startPositionCol = columns.get(startPosition.getColumn() - 1);
+        char endPositionCol = columns.get(endPosition.getColumn() - 1);
+        char startPositionRow = (char) (startPosition.getRow() + '0');
+        char endPositionRow = (char) (endPosition.getRow() + '0');
+
+        String startPositionString = "" + startPositionCol + startPositionRow;
+        String endPositionString = "" + endPositionCol + endPositionRow;
+
+        return startPositionString + " to " + endPositionString;
+    }
+
+    @Nullable
+    private static NotificationMessage getStatusMessage(MakeMoveResult makeMoveResult) {
         ChessGame.TeamColor teamTurn = makeMoveResult.updatedGame().game().getTeamTurn();
         String teamTurnUsername;
         if (teamTurn == ChessGame.TeamColor.WHITE) {
@@ -78,10 +107,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             case CHECKMATE -> statusMessage = new NotificationMessage(teamTurnUsername + " is in checkmate. Game over.");
             case STALEMATE -> statusMessage = new NotificationMessage("Stalemate. Game over.");
         }
-        if (!makeMoveResult.status().equals(MakeMoveResult.GameStatus.NONE)) {
-            connections.broadcastAll(statusMessage, gameID);
-        }
-
+        return statusMessage;
     }
 
     private void connect(UserGameCommand command, Connection connection) throws DataAccessException {
