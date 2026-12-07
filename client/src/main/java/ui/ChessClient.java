@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.util.*;
 
 import static ui.BoardUI.displayBoard;
+import static ui.BoardUI.displayHighlightedBoard;
 import static ui.EscapeSequences.*;
 
 public class ChessClient implements ServerMessageObserver {
@@ -277,29 +278,12 @@ public class ChessClient implements ServerMessageObserver {
             try {
                 String startInput = params[0];
                 String endInput = params[1];
-                if (startInput.length() != 2 || endInput.length() != 2) {
+
+                ChessPosition startPosition = convertChessPosition(startInput);
+                ChessPosition endPosition = convertChessPosition(endInput);
+                if (startPosition == null || endPosition == null) {
                     return "Please enter valid moves.";
                 }
-
-                List<Character> columns = new ArrayList<>(List.of('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'));
-
-                Character startColumnChar = startInput.toLowerCase().charAt(0);
-                Character endColumnChar = endInput.toLowerCase().charAt(0);
-                if (!columns.contains(startColumnChar) || !columns.contains(endColumnChar)) {
-                    return "Please enter a valid column (a-h)";
-                }
-
-                int startCol = columns.indexOf(startColumnChar) + 1;
-                int endCol = columns.indexOf(endColumnChar) + 1;
-
-                int startRow = startInput.charAt(1) - '0';
-                int endRow = endInput.charAt(1) - '0';
-                if (startRow < 1 || startRow > 8 || endRow < 1 || endRow >8) {
-                    return "Please enter a valid row (1-8)";
-                }
-
-                ChessPosition startPosition = new ChessPosition(startRow, startCol);
-                ChessPosition endPosition = new ChessPosition(endRow, endCol);
 
                 ChessMove move;
                 if (params.length == 3) {
@@ -338,7 +322,49 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private String highlightLegalMoves(String... params) {
-        return "Not implemented yet";
+        if (params.length == 1) {
+            ChessPosition piecePosition = convertChessPosition(params[0]);
+            if (piecePosition == null) {
+                return "Please enter valid position.";
+            }
+            if (loadedGame.getBoard().getPiece(piecePosition) == null) {
+                return "No piece at input position.";
+            }
+
+            Collection<ChessMove> validMoves = loadedGame.validMoves(piecePosition);
+            Collection<ChessPosition> validPositions = new ArrayList<>();
+            for (ChessMove move : validMoves) {
+                validPositions.add(move.getEndPosition());
+            }
+
+            if (inGameColor == ChessGame.TeamColor.BLACK) {
+                return "\n" + displayHighlightedBoard(loadedGame.getBoard(), ChessGame.TeamColor.BLACK, validPositions);
+            }
+            return "\n" + displayHighlightedBoard(loadedGame.getBoard(), ChessGame.TeamColor.WHITE, validPositions);
+        }
+        return "Expected: <piece>";
+    }
+
+    private ChessPosition convertChessPosition(String input) {
+        if (input.length() != 2) {
+            return null;
+        }
+
+        List<Character> columns = new ArrayList<>(List.of('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'));
+        Character columnChar = input.toLowerCase().charAt(0);
+
+        if (!columns.contains(columnChar)) {
+            return null;
+        }
+
+        int col = columns.indexOf(columnChar) + 1;
+        int row = input.charAt(1) - '0';
+
+        if (row < 1 || row > 8) {
+            return null;
+        }
+
+        return new ChessPosition(row, col);
     }
 
     private String help() {

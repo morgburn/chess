@@ -1,15 +1,19 @@
 package ui;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
+
+import java.util.ArrayList;
+import java.util.Collection;
 
 import static ui.EscapeSequences.*;
 
 public class BoardUI {
 
     public static String displayBoard(ChessBoard board, ChessGame.TeamColor perspective) {
+        return displayHighlightedBoard(board, perspective, new ArrayList<>());
+    }
+
+    public static String displayHighlightedBoard(ChessBoard board, ChessGame.TeamColor perspective, Collection<ChessPosition> validSquares) {
         int row;
         int col;
         String borderLetters;
@@ -18,9 +22,9 @@ public class BoardUI {
         } else {
             borderLetters = "    h   g   f  e   d  c   b   a    ";
         }
-
         StringBuilder drawnBoard = new StringBuilder();
         drawnBoard.append(SET_BG_COLOR_DARK_GREY).append(RESET_TEXT_COLOR).append(borderLetters).append(RESET_BG_COLOR).append("\n");
+        ChessPosition currentPosition;
         for (int i = 0; i < 8; i++) {
             if (perspective == ChessGame.TeamColor.WHITE) {
                 row = 8 - i;
@@ -34,11 +38,20 @@ public class BoardUI {
                 } else {
                     col = 8 - j;
                 }
+                currentPosition = new ChessPosition(row, col);
                 ChessPiece currentPiece = board.getPiece(new ChessPosition(row, col));
-                if ((row + col) % 2 == 0) {
-                    drawnBoard.append(SET_BG_COLOR_BLACK).append(getPieceAtSquare(currentPiece));
+                if (validSquares.contains(currentPosition)) {
+                    if ((row + col) % 2 == 0) {
+                        drawnBoard.append(SET_BG_COLOR_DARK_GREEN).append(getPieceAtSquare(currentPiece));
+                    } else {
+                        drawnBoard.append(SET_BG_COLOR_GREEN).append(getPieceAtSquare(currentPiece));
+                    }
                 } else {
-                    drawnBoard.append(SET_BG_COLOR_LIGHT_GREY).append(getPieceAtSquare(currentPiece));
+                    if ((row + col) % 2 == 0) {
+                        drawnBoard.append(SET_BG_COLOR_BLACK).append(getPieceAtSquare(currentPiece));
+                    } else {
+                        drawnBoard.append(SET_BG_COLOR_LIGHT_GREY).append(getPieceAtSquare(currentPiece));
+                    }
                 }
             }
             drawnBoard.append(SET_BG_COLOR_DARK_GREY + RESET_TEXT_COLOR).append(" ").append(row).append(" ").append(RESET_BG_COLOR).append("\n");
