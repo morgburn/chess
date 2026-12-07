@@ -395,11 +395,11 @@ public class ChessClient implements ServerMessageObserver {
             }
             case NOTIFICATION -> {
                 NotificationMessage notificationMessage = (NotificationMessage) message;
-                System.out.println(notificationMessage.getMessage());
+                System.out.println("\n" + notificationMessage.getMessage());
             }
             case ERROR -> {
                 ErrorMessage errorMessage = (ErrorMessage) message;
-                System.out.println(errorMessage.getErrorMessage());
+                System.out.println("\n" + SET_TEXT_COLOR_RED + errorMessage.getErrorMessage());
             }
         }
         printPrompt();
