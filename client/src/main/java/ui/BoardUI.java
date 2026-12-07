@@ -67,7 +67,7 @@ public class BoardUI {
         }
         StringBuilder chessPiece = new StringBuilder();
         if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
-            chessPiece.append(SET_TEXT_COLOR_GREEN);
+            chessPiece.append(SET_TEXT_COLOR_YELLOW);
             switch (piece.getPieceType()) {
                 case QUEEN -> chessPiece.append(WHITE_QUEEN);
                 case KING -> chessPiece.append(WHITE_KING);

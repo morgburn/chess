@@ -336,13 +336,14 @@ public class ChessClient implements ServerMessageObserver {
             for (ChessMove move : validMoves) {
                 validPositions.add(move.getEndPosition());
             }
+            validPositions.add(piecePosition);
 
             if (inGameColor == ChessGame.TeamColor.BLACK) {
                 return "\n" + displayHighlightedBoard(loadedGame.getBoard(), ChessGame.TeamColor.BLACK, validPositions);
             }
             return "\n" + displayHighlightedBoard(loadedGame.getBoard(), ChessGame.TeamColor.WHITE, validPositions);
         }
-        return "Expected: <piece>";
+        return "Expected: <position>";
     }
 
     private ChessPosition convertChessPosition(String input) {
@@ -398,11 +399,11 @@ public class ChessClient implements ServerMessageObserver {
                 + SET_TEXT_COLOR_BLUE + "leave"
                 + SET_TEXT_COLOR_MAGENTA + " - leave the game\n"
                 + SET_TEXT_COLOR_BLUE + "move <start> <end> [promotion]"
-                + SET_TEXT_COLOR_MAGENTA + " - make a move. If a pawn is promoted, indicate the promotion piece.\n"
+                + SET_TEXT_COLOR_MAGENTA + " - make a move. If a pawn is promoted, indicate the promotion piece\n"
                 + SET_TEXT_COLOR_BLUE + "resign"
                 + SET_TEXT_COLOR_MAGENTA + " - forfeit the game\n"
-                + SET_TEXT_COLOR_BLUE + "highlight <piece>"
-                + SET_TEXT_COLOR_MAGENTA + " - highlight the possible moves for a specific chess piece\n"
+                + SET_TEXT_COLOR_BLUE + "highlight <position>"
+                + SET_TEXT_COLOR_MAGENTA + " - highlight the possible moves for a piece at the given position\n"
                 + SET_TEXT_COLOR_BLUE + "help"
                 + SET_TEXT_COLOR_MAGENTA + " - display possible command options\n";
     }
