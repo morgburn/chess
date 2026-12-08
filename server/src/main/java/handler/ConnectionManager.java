@@ -20,6 +20,11 @@ public class ConnectionManager {
     }
 
     public void send(Connection connection, ServerMessage message) {
+        if (!connection.isOpen()) {
+            games.remove(connection);
+            return;
+        }
+
         String stringMessage = new Gson().toJson(message);
 
         try {
